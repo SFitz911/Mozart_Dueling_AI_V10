@@ -1,0 +1,137 @@
+%% system-overview-v1.mmd
+%% Mozart Dueling AI V10 local Tkinter reviewer. Two reviewers and a judge call OpenAI or DeepSeek chat APIs, and results go to user-picked files.
+%% House palette from charts/README.md: dark fill, vivid stroke. Arrow color is the origin layer.
+%% flowchart TB, numbered layer subgraphs, legend chips on a muted gray panel. Dashed arrow is optional.
+%% linkStyle index N is edge N in the order below.
+
+flowchart TB
+  subgraph OPS["1 · Operator"]
+    DEV["Developer<br/>runs setup and reviews code"]
+    INPUTS["Goal, context and criteria<br/>Claude reply pasted or loaded from file"]
+  end
+
+  subgraph SETUPL["2 · Setup and launch"]
+    SETUP["setup.py<br/>pip installs requirements<br/>writes env file from entered keys"]
+    REQS["requirements.txt<br/>requests · python-dotenv"]
+    ENVF["Env file .env.mozart<br/>API settings, models, TIMEOUT_SECONDS"]
+    LAUNCH["LAUNCH_GUI.py<br/>plus .bat and .ps1 wrappers"]
+  end
+
+  subgraph GUIL["3 · Tkinter GUI"]
+    APP["Mozart window<br/>ScrollableApp"]
+    WORKER["Evaluate button<br/>background thread"]
+    QUEUE["Result queue<br/>pumped to the UI"]
+    CARDS["Result cards<br/>scores · winner · JSON"]
+  end
+
+  subgraph ENGINE["4 · Review engine"]
+    PROMPT["Shared prompt<br/>selected criteria"]
+    REVA["Reviewer A<br/>default OpenAI"]
+    REVB["Reviewer B<br/>default DeepSeek"]
+    FAST["Fast mode<br/>higher average wins"]
+    FULL["Full mode<br/>judge merges both reviews"]
+    JUDGE["Judge and solution<br/>default OpenAI"]
+  end
+
+  subgraph APIS["5 · Model APIs"]
+    OAI["OpenAI<br/>POST v1 chat completions"]
+    DS["DeepSeek<br/>POST v1 chat completions"]
+  end
+
+  subgraph OUTS["6 · Outputs"]
+    SAVE["Save JSON<br/>user picked file"]
+    REPORT["Export report<br/>user picked file"]
+    SOL["Solution text<br/>copy to clipboard"]
+    CLAUDEWEB["claude.ai in browser<br/>user applies fix"]
+  end
+
+  subgraph SAMPLES["7 · Samples"]
+    TEST["TEST_ERRORS.md<br/>sample errors to paste"]
+  end
+
+  subgraph LEGEND["Legend · node and arrow colors"]
+    direction LR
+    C_BLUE["Blue · operator"]
+    C_AMBER["Amber · setup and launch"]
+    C_TEAL["Teal · Tkinter GUI"]
+    C_PURPLE["Purple · review engine"]
+    C_ORANGE["Orange · model APIs"]
+    C_GREEN["Green · outputs"]
+    C_GRAY["Gray · samples"]
+  end
+
+  DEV -->|runs| SETUP
+  SETUP -->|writes| ENVF
+  SETUP -->|pip installs| REQS
+  LAUNCH -->|starts| APP
+  ENVF -->|loaded at start| APP
+  DEV -->|pastes or loads| INPUTS
+  INPUTS -->|Evaluate| WORKER
+  WORKER -->|fast or full| PROMPT
+  PROMPT -->|same prompt| REVA
+  PROMPT -->|same prompt| REVB
+  REVA -->|review JSON| FAST
+  REVB -->|review JSON| FAST
+  REVA -->|review JSON| FULL
+  REVB -->|review JSON| FULL
+  FAST -->|winning review| JUDGE
+  FULL -->|both reviews| JUDGE
+  REVA -->|chat request| OAI
+  REVB -->|chat request| DS
+  JUDGE -->|chat request| OAI
+  JUDGE -.->|optional provider| DS
+  JUDGE -->|solution and merged JSON| QUEUE
+  QUEUE -->|pumped to UI| CARDS
+  CARDS -->|save| SAVE
+  CARDS -->|export| REPORT
+  CARDS -->|copy solution| SOL
+  SOL -->|copy and open| CLAUDEWEB
+  CLAUDEWEB -->|human applies fix| DEV
+  TEST -->|copy and paste| INPUTS
+
+  style DEV fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style INPUTS fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style SETUP fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style REQS fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style ENVF fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style LAUNCH fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style APP fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style WORKER fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style QUEUE fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style CARDS fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style PROMPT fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style REVA fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style REVB fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style FAST fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style FULL fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style JUDGE fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style OAI fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style DS fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style SAVE fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style REPORT fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style SOL fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style CLAUDEWEB fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style TEST fill:#374151,stroke:#9ca3af,color:#e5e7eb,stroke-width:2px
+  style C_BLUE fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style C_AMBER fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style C_TEAL fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style C_PURPLE fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style C_ORANGE fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style C_GREEN fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style C_GRAY fill:#374151,stroke:#9ca3af,color:#e5e7eb,stroke-width:2px
+
+  style OPS fill:#0c1a2e,stroke:#60a5fa,color:#e0f2fe
+  style SETUPL fill:#451a03,stroke:#fbbf24,color:#fef3c7
+  style GUIL fill:#042f2e,stroke:#2dd4bf,color:#ccfbf1
+  style ENGINE fill:#2e1065,stroke:#c084fc,color:#f3e8ff
+  style APIS fill:#431407,stroke:#fb923c,color:#ffedd5
+  style OUTS fill:#052e16,stroke:#4ade80,color:#dcfce7
+  style SAMPLES fill:#111827,stroke:#9ca3af,color:#e5e7eb
+  style LEGEND fill:#1f2937,stroke:#6b7280,color:#e5e7eb
+
+  linkStyle 0,5,6 stroke:#60a5fa,stroke-width:2px
+  linkStyle 1,2,3,4 stroke:#fbbf24,stroke-width:2px
+  linkStyle 7,21,22,23,24 stroke:#2dd4bf,stroke-width:2px
+  linkStyle 8,9,10,11,12,13,14,15,16,17,18,19,20 stroke:#c084fc,stroke-width:2px
+  linkStyle 25,26 stroke:#4ade80,stroke-width:2px
+  linkStyle 27 stroke:#9ca3af,stroke-width:2px
